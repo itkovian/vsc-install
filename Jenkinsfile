@@ -49,4 +49,20 @@ stages {
             }
         }
     }
+    stage('coverage report') {
+        steps {
+            sh './uv run --active --managed-python coverage combine .coverage.regular'
+            sh './uv run --active --managed-python coverage xml -o coverage.xml'
+            // no --fail-under yet, set it once the combined baseline is known
+            sh './uv run --active --managed-python coverage report'
+        }
+        post {
+            always {
+                recordCoverage(
+                    tools: [[parser: 'COBERTURA', pattern: 'coverage.xml']],
+                    sourceCodeRetention: 'LAST_BUILD'
+                )
+            }
+        }
+    }
 }}
