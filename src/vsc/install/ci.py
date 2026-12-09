@@ -78,6 +78,7 @@ RUN_RUFF_FORMAT_CHECK = "run_ruff_format_check"
 RUN_RUFF_CHECK = "run_ruff_check"
 ENABLE_GITHUB_ACTIONS = "enable_github_actions"
 UV_BASED = "uv_based"
+CODE_COVERAGE = "code_coverage"
 
 logging.basicConfig(format="%(message)s", level=logging.INFO)
 
@@ -420,6 +421,7 @@ def parse_vsc_ci_cfg():
         PY36_TESTS_MUST_PASS: True,
         PY39_TESTS_MUST_PASS: True,
         UV_BASED: False,
+        CODE_COVERAGE: False,
         PY39_ONLY: False,
     }
 
@@ -642,6 +644,29 @@ def gen_jenkinsfile():
     # close parallel stages
     lines.append(indent("}", level=2))
     lines.append(indent("}"))
+
+    if vsc_ci_cfg[UV_BASED] and vsc_ci_cfg[CODE_COVERAGE]:
+        lines.extend([
+            indent("stage('coverage report') {"),
+            indent("steps {", level=2),
+            indent(
+                "sh './uv run --active --managed-python coverage combine .coverage.regular .coverage.selenium'",
+                level=3,
+            ),
+            indent("sh './uv run --active --managed-python coverage xml -o coverage.xml'", level=3),
+            indent("// no --fail-under yet, set it once the combined baseline is known", level=3),
+            indent("sh './uv run --active --managed-python coverage report'", level=3),
+            indent("}", level=2),
+            indent("post {", level=2),
+            indent("always {", level=3),
+            indent("recordCoverage(", level=4),
+            indent("tools: [[parser: 'COBERTURA', pattern: 'coverage.xml']],", level=5),
+            indent("sourceCodeRetention: 'LAST_BUILD'", level=5),
+            indent(")", level=4),
+            indent("}", level=3),
+            indent("}", level=2),
+            indent("}"),
+        ])
 
     lines.append("}}")
 

@@ -398,6 +398,7 @@ class CITest(TestCase):
             'py39_only': False,
             "py39_tests_must_pass": True,
             "uv_based": False,
+            "code_coverage": False,
         }
 
         # (basically) empty vsc-ci.ini
