@@ -380,7 +380,10 @@ def gen_tox_ini():
         "[testenv]",
     ])
 
-    if vsc_ci_cfg[UV_BASED]:
+    if vsc_ci_cfg[UV_BASED] and vsc_ci_cfg[CODE_COVERAGE]:
+        # data file is picked up by the Jenkinsfile 'coverage report' stage
+        lines.extend(["commands = pytest --cov=src --cov-report= {posargs}"])
+    elif vsc_ci_cfg[UV_BASED]:
         lines.extend(["commands = pytest {posargs}"])
     else:
         lines.extend([
@@ -392,6 +395,9 @@ def gen_tox_ini():
         # see https://tox.readthedocs.io/en/latest/example/basic.html#passing-down-environment-variables
         "passenv = USER",
     ])
+
+    if vsc_ci_cfg[UV_BASED] and vsc_ci_cfg[CODE_COVERAGE]:
+        lines.append("setenv = COVERAGE_FILE = {toxinidir}/.coverage.regular")
 
     if vsc_ci_cfg[MOVE_SETUP_CFG]:
         lines.append("allowlist_externals = mv")
@@ -650,7 +656,7 @@ def gen_jenkinsfile():
             indent("stage('coverage report') {"),
             indent("steps {", level=2),
             indent(
-                "sh './uv run --active --managed-python coverage combine .coverage.regular .coverage.selenium'",
+                "sh './uv run --active --managed-python coverage combine .coverage.regular'",
                 level=3,
             ),
             indent("sh './uv run --active --managed-python coverage xml -o coverage.xml'", level=3),
